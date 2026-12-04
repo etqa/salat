@@ -13,7 +13,7 @@ const base = {
   fingR: [0, -1, 0], fingL: [0, -1, 0], palmR: [1, 0, 0], palmL: [-1, 0, 0],
   footR: [-0.13, 0.08, 0], footL: [0.13, 0.08, 0],
   kneeR: [0, 0, 1], kneeL: [0, 0, 1],
-  toeR: 0, toeL: 0, point: 0, eyes: 1,
+  toeR: 0, toeL: 0, point: 0, eyes: 1, tongue: 0,
 };
 const P = (o) => Object.assign({}, base, o);
 
@@ -104,6 +104,14 @@ const EMOTES = {
   clap: { d: 1.8, f: (p, t) => { const k = Math.abs(s(t * 10)) * 0.13; p.handR = [-0.05 - k, 1.28, 0.4]; p.handL = [0.05 + k, 1.28, 0.4]; p.fingR = [0, 1, 0.3]; p.fingL = [0, 1, 0.3]; p.palmR = [1, 0, 0]; p.palmL = [-1, 0, 0]; p.elbR = [-1, -0.6, 0]; p.elbL = [1, -0.6, 0]; p.headRoll = s(t * 5) * 0.1; } },
   dance: { d: 2.2, f: (p, t) => { const a = s(t * 8); p.hip = [a * 0.07, 0.89 + Math.abs(a) * 0.025, 0]; p.twist = a * 0.25; p.headRoll = -a * 0.14; p.handR = [-0.55, 1.3 + a * 0.25, 0.14]; p.handL = [0.55, 1.3 - a * 0.25, 0.14]; p.elbR = [-1, -1, 0]; p.elbL = [1, -1, 0]; } },
   kick: { d: 1.2, f: (p, t) => { const a = Math.abs(s(t * Math.PI / 0.6)); const side = t < 0.6 ? 'footR' : 'footL'; p[side] = [p[side][0], 0.08 + a * 0.3, a * 0.25]; } },
+  nose: { d: 2.6, f: (p, t) => { p.handR = [-0.04, 1.62, 0.38]; p.elbR = [-1, -0.8, 0]; p.fingR = [0.35, 1, 0]; p.palmR = [0, 0, 1]; p.eyes = t < 1.4 ? 0.12 : 1; p.headRoll = s(t * 12) * 0.07; } },
+  eye: { d: 2.8, f: (p, t) => { const hide = t < 1.3; const x = hide ? 0.12 : 0.46; p.handR = [-x, 1.71, hide ? 0.37 : 0.2]; p.handL = [x, 1.71, hide ? 0.37 : 0.2]; p.elbR = [-1, -0.8, 0]; p.elbL = [1, -0.8, 0]; p.fingR = [hide ? 0.2 : -0.3, 1, 0]; p.fingL = [hide ? -0.2 : 0.3, 1, 0]; p.palmR = [0, 0, 1]; p.palmL = [0, 0, 1]; p.eyes = hide ? 0.1 : 1.25; p.headRoll = hide ? 0 : s(t * 9) * 0.1; } },
+  mouth: { d: 2.8, f: (p, t) => { p.handR = [-0.2, 1.47, 0.31]; p.handL = [0.2, 1.47, 0.31]; p.elbR = [-1, -0.6, 0]; p.elbL = [1, -0.6, 0]; p.fingR = [0.2, 1, 0]; p.fingL = [-0.2, 1, 0]; p.palmR = [0, 0, 1]; p.palmL = [0, 0, 1]; p.tongue = t > 0.5 ? 1 : 0; p.headRoll = s(t * 7) * 0.13; } },
+  ear: { d: 2.6, f: (p, t, side) => { const k = side < 0 ? 'R' : 'L'; p['hand' + k] = [side * 0.41, 1.68, 0.1]; p['elb' + k] = [side, -1, 0]; p['fing' + k] = [side * 0.15, 1, 0]; p['palm' + k] = [-side * 0.4, 0, 1]; p.headRoll = -side * 0.14; p.headYaw = -side * 0.25 + s(t * 10) * 0.04; } },
+  cheek: { d: 2.4, f: (p, t) => { p.handR = [-0.27, 1.6, 0.28]; p.handL = [0.27, 1.6, 0.28]; p.elbR = [-1, -0.8, 0]; p.elbL = [1, -0.8, 0]; p.fingR = [0, 1, 0]; p.fingL = [0, 1, 0]; p.palmR = [0.4, 0, 1]; p.palmL = [-0.4, 0, 1]; p.eyes = 0.1; p.headRoll = s(t * 8) * 0.16; p.twist = s(t * 8) * 0.1; } },
+  forehead: { d: 2.4, f: (p, t) => { p.handR = [-0.09, 1.84, 0.34]; p.elbR = [-1, -0.3, 0]; p.fingR = [0.6, 0.6, 0]; p.palmR = [0, 0, 1]; p.headPitch = -0.12; p.headRoll = s(t * 5) * 0.05; } },
+  chin: { d: 2.0, f: (p, t) => { p.handR = [-0.05, 1.43, 0.33]; p.elbR = [-1, -0.8, 0]; p.fingR = [0.7, 0.6, 0]; p.palmR = [0, 0, 1]; p.headRoll = 0.12; p.headPitch = -0.06 + s(t * 4) * 0.05; } },
+  top: { d: 2.6, f: (p, t) => { p.handR = [-0.27, 1.92, 0.13]; p.handL = [0.27, 1.92, 0.13]; p.elbR = [-1, 0, 0.2]; p.elbL = [1, 0, 0.2]; p.fingR = [0.5, 0.8, 0]; p.fingL = [-0.5, 0.8, 0]; p.palmR = [0, 0, 1]; p.palmL = [0, 0, 1]; p.headRoll = s(t * 6) * 0.1; } },
   no: { d: 1.2, f: (p, t) => { p.headYaw = s(t * 11) * 0.35; } },
 };
 
@@ -222,7 +230,7 @@ export class Kid {
 
     // الرأس
     this.head = new THREE.Group(); G.add(this.head);
-    const skull = new THREE.Group(); skull.position.y = 0.3; this.head.add(skull);
+    const skull = new THREE.Group(); skull.position.y = 0.3; this.head.add(skull); this.skull = skull;
     ball(0.3, skin, skull, 'head', 40).scale.set(1, 0.97, 0.97);
     mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.12, 16), skin, this.head, 'head').position.y = 0.02;
 
@@ -235,12 +243,14 @@ export class Kid {
       e.userData.pupil = pupil;
       const brow = mesh(new THREE.TorusGeometry(0.05, 0.009, 6, 16, Math.PI * 0.6), hair, skull, 'head');
       brow.position.set(side * 0.11, 0.07, 0.276); brow.rotation.set(-0.15, side * 0.33, Math.PI * 0.2);
-      const ear = ball(0.062, skin, skull, 'head', 14); ear.position.set(side * 0.295, -0.01, 0); ear.scale.z = 0.7; ear.visible = !girl;
+      const ear = ball(0.062, skin, skull, 'head', 14); ear.userData.face = 'ear'; (this.ears = this.ears || []).push(ear); ear.position.set(side * 0.295, -0.01, 0); ear.scale.z = 0.7; ear.visible = !girl;
       const cheek = mesh(new THREE.CircleGeometry(0.045, 20), new THREE.MeshBasicMaterial({ color: 0xff6f7d, transparent: true, opacity: 0.35 }), skull, 'head');
+      (this.cheeks = this.cheeks || []).push(cheek);
       cheek.position.set(side * 0.175, -0.082, 0.248); cheek.rotation.set(0.28, side * 0.62, 0); cheek.castShadow = false;
       return e;
     });
-    ball(0.03, mat(0xeaa87c), skull, 'head', 12).position.set(0, -0.05, 0.288);
+    this.nose = ball(0.03, mat(0xeaa87c), skull, 'head', 12); this.nose.position.set(0, -0.05, 0.288);
+    this.tongue = ball(0.04, mat(0xff6f8b), skull, 'head', 16); this.tongue.scale.set(0.9, 1.15, 0.45); this.tongue.position.set(0, -0.155, 0.268); this.tongue.visible = false;
     this.smile = mesh(new THREE.TorusGeometry(0.062, 0.012, 8, 24, Math.PI * 0.8), mat(0x9c3b3b), skull, 'head');
     this.smile.position.set(0, -0.092, 0.274); this.smile.rotation.set(0.35, 0, Math.PI * 1.1);
     this.mouth = ball(0.05, mat(0x6e1f28), skull, 'head', 18); this.mouth.position.set(0, -0.135, 0.255); this.mouth.visible = false;
@@ -248,18 +258,19 @@ export class Kid {
     if (girl) {
       const open = 0.9;
       const hg = new THREE.SphereGeometry(0.335, 48, 32, 0, Math.PI * 2, open, Math.PI - open); hg.rotateX(Math.PI / 2);
-      mesh(hg, mat(0x9b6fd6, { side: THREE.DoubleSide }), skull, 'head').position.set(0, 0.012, -0.004);
-      const rim = mesh(new THREE.TorusGeometry(0.335 * Math.sin(open), 0.022, 10, 48), veil, skull, 'head'); rim.position.set(0, 0.012, 0.335 * Math.cos(open) - 0.004);
+      const hood = mesh(hg, mat(0x9b6fd6, { side: THREE.DoubleSide }), skull, 'head'); hood.position.set(0, 0.012, -0.004); hood.userData.face = 'hijab'; this.cover = [hood];
+      const rim = mesh(new THREE.TorusGeometry(0.335 * Math.sin(open), 0.022, 10, 48), veil, skull, 'head'); rim.position.set(0, 0.012, 0.335 * Math.cos(open) - 0.004); rim.userData.face = 'hijab';
       const cape = mesh(new THREE.CylinderGeometry(0.15, 0.27, 0.27, 32, 1, true), mat(0x9b6fd6, { side: THREE.DoubleSide }), this.torso, 'belly');
       cape.position.set(0, 0.47, 0); cape.scale.z = 0.88;
-      const fl = new THREE.Group(); fl.position.set(0.22, 0.2, 0.17); skull.add(fl);
+      const fl = new THREE.Group(); fl.position.set(0.22, 0.2, 0.17); skull.add(fl); this.flower = fl;
       for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; ball(0.032, trim, fl, 'head', 10).position.set(Math.cos(a) * 0.04, Math.sin(a) * 0.04, 0); }
       ball(0.024, white, fl, 'head', 10).position.z = 0.015;
     } else {
-      const h = mesh(new THREE.SphereGeometry(0.315, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, skull, 'head'); h.rotation.x = -0.6;
-      const cap = mesh(new THREE.SphereGeometry(0.325, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.31), veil, skull, 'head'); cap.rotation.x = -0.22;
-      const band = mesh(new THREE.TorusGeometry(0.325 * Math.sin(Math.PI * 0.31), 0.018, 8, 48), trim, cap, 'head'); band.rotation.x = Math.PI / 2; band.position.y = 0.325 * Math.cos(Math.PI * 0.31);
-      for (let i = -2; i <= 2; i++) ball(0.052, hair, skull, 'head', 14).position.set(i * 0.062, 0.2 - Math.abs(i) * 0.012, 0.212 - Math.abs(i) * 0.018);
+      const h = this.hairCap = mesh(new THREE.SphereGeometry(0.315, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, skull, 'head'); h.rotation.x = -0.6;
+      const cap = mesh(new THREE.SphereGeometry(0.325, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.31), veil, skull, 'head'); cap.rotation.x = -0.22; cap.userData.face = 'cap'; this.cover = [cap];
+      const band = mesh(new THREE.TorusGeometry(0.325 * Math.sin(Math.PI * 0.31), 0.018, 8, 48), trim, cap, 'head'); band.rotation.x = Math.PI / 2; band.position.y = 0.325 * Math.cos(Math.PI * 0.31); band.userData.face = 'cap';
+      this.fringe = [];
+      for (let i = -2; i <= 2; i++) { const f = ball(0.052, hair, skull, 'head', 14); f.position.set(i * 0.062, 0.2 - Math.abs(i) * 0.012, 0.212 - Math.abs(i) * 0.018); f.userData.face = 'hair'; this.fringe.push(f); }
     }
   }
 
@@ -304,6 +315,7 @@ export class Kid {
       const wide = 0.82 + 0.18 * up;
       this.skirt.scale.set(wide, len, wide * 0.9);
     }
+    if (this.tongue) this.tongue.visible = p.tongue > 0.5;
     const open = Math.max(0.08, p.eyes * (this.blinkT < 0.13 ? 0.08 : 1));
     this.eyes.forEach((e) => { e.scale.y = open; });
   }
@@ -326,9 +338,45 @@ export class Kid {
     if (!name) { this.setPose('stand', 0.5); return; }
     this.action = name; this.t = 0; this.poseName = 'stand';
   }
-  play(name) {
+  play(name, side = -1) {
     if (this.poseName !== 'stand' || this.action || this.k < 1) return false;
-    this.emote = { name, t: 0 }; return true;
+    this.emote = { name, side, t: 0 }; return true;
+  }
+
+  /** أي عضو لمسه الطفل في الوجه؟ يعتمد على موضع اللمسة على الرأس */
+  faceAt(hit) {
+    const p = this.skull.worldToLocal(hit.point.clone());
+    const side = p.x < 0 ? -1 : 1, x = Math.abs(p.x), y = p.y, front = p.z > 0.12;
+    const tag = hit.object.userData.face;
+    let part;
+    if (tag === 'ear' || tag === 'cap' || tag === 'hair') part = tag;
+    else if (this.gender === 'boy' && x > 0.24 && y < 0.11 && y > -0.12) part = 'ear';
+    else if (tag === 'hijab') part = 'hijab';
+    else if (!front) part = y > 0.1 ? (this.gender === 'girl' ? 'hijab' : 'hair') : 'cheek';
+    else if (y > 0.2) part = this.gender === 'girl' ? 'hijab' : 'hair';
+    else if (y > 0.095) part = 'forehead';
+    else if (y > -0.03) part = x < 0.042 ? 'nose' : 'eye';
+    else if (y > -0.085) part = x < 0.062 ? 'nose' : 'cheek';
+    else if (y > -0.2) part = x < 0.1 ? 'mouth' : 'cheek';
+    else part = 'chin';
+    return { part, side };
+  }
+
+  /** تكبير العضو الملموس لحظةً ليعرفه الطفل */
+  highlight(part) { this.hl = { part, t: 0 }; }
+  animateHighlight(dt) {
+    const h = this.hl; if (!h) return;
+    h.t += dt;
+    const done = h.t > 1.6;
+    const k = done ? 0 : Math.abs(Math.sin(h.t * Math.PI * 2.5)) * (1 - h.t / 1.6);
+    if (h.part === 'nose') { this.nose.scale.setScalar(1 + k * 1.3); this.nose.material.color.setHex(0xeaa87c).lerp(new THREE.Color(0xff3b3b), done ? 0 : Math.min(1, 1.4 - h.t)); }
+    else if (h.part === 'eye') this.eyes.forEach((e) => { e.scale.x = e.scale.z = 1 + k * 0.5; e.scale.y *= 1 + k * 0.5; });
+    else if (h.part === 'ear' && this.ears) this.ears.forEach((e) => e.scale.set(1 + k * 0.8, 1 + k * 0.8, 0.7 + k * 0.5));
+    else if (h.part === 'cheek') this.cheeks.forEach((c) => { c.scale.setScalar(1 + k * 0.9); c.material.opacity = 0.35 + k * 0.6; });
+    else if (h.part === 'mouth') { this.smile.scale.setScalar(1 + k * 0.7); this.mouth.scale.multiplyScalar(1 + k * 0.4); }
+    else if (h.part === 'cap' || h.part === 'hijab') { this.cover.forEach((c) => c.scale.setScalar(1 + k * 0.07)); if (this.flower) this.flower.scale.setScalar(1 + k); }
+    else if (h.part === 'hair' && this.fringe) this.fringe.forEach((f) => f.scale.setScalar(1 + k * 0.6));
+    if (done) this.hl = null;
   }
 
   update(dt) {
@@ -353,7 +401,7 @@ export class Kid {
         const e = EMOTES[this.emote.name];
         if (this.emote.t >= e.d) this.emote = null;
         else {
-          const q = lerpPose(p, p, 0); e.f(q, this.emote.t);
+          const q = lerpPose(p, p, 0); e.f(q, this.emote.t, this.emote.side);
           const w = Math.min(1, this.emote.t / 0.2, (e.d - this.emote.t) / 0.25);
           p = lerpPose(p, q, w);
         }
@@ -363,6 +411,8 @@ export class Kid {
     this.mouth.visible = m > 0.08; this.smile.visible = !this.mouth.visible;
     this.mouth.scale.set(0.85 + m * 0.2, 0.15 + m * 0.7, 0.45);
     this.apply(p);
+    this.eyes.forEach((e) => { e.scale.x = e.scale.z = 1; });
+    this.animateHighlight(dt);
     this.eyes.forEach((e) => e.userData.pupil.position.set(this.look.x * 0.025, -this.look.y * 0.02, 0));
   }
 

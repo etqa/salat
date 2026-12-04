@@ -1,6 +1,25 @@
 // يُخزّن اللعبة كاملة لتعمل بدون إنترنت. غيّر رقم النسخة عند أي تعديل.
-const VERSION = 'salah-08fc1d30';
+const VERSION = 'salah-20261204135144';
 const FILES = [
+"audio/b_belly1.mp3",
+"audio/b_cap1.mp3",
+"audio/b_cheek1.mp3",
+"audio/b_cheek2.mp3",
+"audio/b_chin1.mp3",
+"audio/b_ear1.mp3",
+"audio/b_ear2.mp3",
+"audio/b_eye1.mp3",
+"audio/b_eye2.mp3",
+"audio/b_foot1.mp3",
+"audio/b_forehead1.mp3",
+"audio/b_hair1.mp3",
+"audio/b_hand1.mp3",
+"audio/b_hijab1.mp3",
+"audio/b_leg1.mp3",
+"audio/b_mouth1.mp3",
+"audio/b_mouth2.mp3",
+"audio/b_nose1.mp3",
+"audio/b_nose2.mp3",
 "audio/c_1.mp3",
 "audio/c_2.mp3",
 "audio/c_3.mp3",
@@ -80,7 +99,6 @@ const FILES = [
 "icons/icon-192.png",
 "icons/icon-512.png",
 "icons/icon-maskable.png",
-"index.html",
 "js/app.js",
 "js/audio.js",
 "js/content.js",
@@ -94,7 +112,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['./', ...FILES])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(['./', ...FILES].map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('salah-') && k !== VERSION && k !== 'salah-quran').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -105,7 +123,8 @@ self.addEventListener('fetch', (e) => {
   const quran = url.hostname === 'everyayah.com';
   if (!quran && url.origin !== location.origin) return;
   e.respondWith((async () => {
-    const hit = await caches.match(e.request, { ignoreSearch: true });
+    // فتح الصفحة (بأي اسم) يأخذ النسخة المخزنة من الجذر، لأن Cloudflare يعيد توجيه index.html
+    const hit = await caches.match(e.request.mode === 'navigate' && !quran ? './' : e.request, { ignoreSearch: true });
     if (hit) return hit;
     const res = await fetch(e.request);
     if (quran && res.status === 200 && res.type !== 'opaque') {

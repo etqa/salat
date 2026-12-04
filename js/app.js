@@ -118,25 +118,58 @@ function tick() {
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null;
 const REACT = {
-  head: [['giggle', 'r_haha'], ['giggle', 'r_tickle'], ['no', 'r_haha']],
-  belly: [['giggle', 'r_tickle'], ['dance', 'r_yay'], ['clap', 'r_love']],
-  hand: [['wave', 'r_hi'], ['clap', 'r_hands'], ['wave', 'g_welcome']],
+  belly: [['giggle', 'b_belly1'], ['giggle', 'r_tickle'], ['dance', 'r_yay'], ['clap', 'r_love']],
+  hand: [['wave', 'b_hand1'], ['wave', 'r_hi'], ['clap', 'r_hands']],
   arm: [['wave', 'r_hi'], ['dance', 'r_yay']],
-  leg: [['jump', 'r_jump'], ['kick', 'r_haha']],
-  foot: [['kick', 'r_haha'], ['jump', 'r_jump']],
+  leg: [['kick', 'b_leg1'], ['jump', 'r_jump']],
+  foot: [['kick', 'b_foot1'], ['jump', 'r_jump'], ['kick', 'r_haha']],
 };
-let lastReact = null;
+/* الوجه: لكل عضو حركة وصورة وجمل تتناوب (تعريف ثم دعابة) */
+const FACE = {
+  nose: { emote: 'nose', icon: '👃', name: 'أنفي', say: ['b_nose1', 'b_nose2'], sound: 'honk' },
+  eye: { emote: 'eye', icon: '👁️', name: 'عيني', say: ['b_eye1', 'b_eye2'], sound: 'squeak' },
+  mouth: { emote: 'mouth', icon: '👄', name: 'فمي', say: ['b_mouth1', 'b_mouth2'], sound: 'pop' },
+  ear: { emote: 'ear', icon: '👂', name: 'أذني', say: ['b_ear1', 'b_ear2'], sound: 'boing' },
+  cheek: { emote: 'cheek', icon: '😊', name: 'خدي', say: ['b_cheek1', 'b_cheek2'], sound: 'squeak' },
+  forehead: { emote: 'forehead', icon: '✨', name: 'جبهتي', say: ['b_forehead1'], sound: 'tap' },
+  chin: { emote: 'chin', icon: '🤔', name: 'ذقني', say: ['b_chin1'], sound: 'tap' },
+  hair: { emote: 'top', icon: '💇', name: 'شعري', say: ['b_hair1'], sound: 'boing' },
+  cap: { emote: 'top', icon: '🧢', name: 'طاقيتي', say: ['b_cap1'], sound: 'boing' },
+  hijab: { emote: 'top', icon: '🧕', name: 'حجابي', say: ['b_hijab1'], sound: 'tap' },
+};
+const turns = {};
+const next = (key, list) => { turns[key] = (turns[key] ?? -1) + 1; return list[turns[key] % list.length]; };
+
+let bubbleT;
+function bubble(icon, name, x, y) {
+  const b = $('#bubble');
+  b.innerHTML = `<b>${icon}</b><span>${name}</span>`;
+  b.style.left = `${THREE.MathUtils.clamp(x + (x > innerWidth / 2 ? -120 : 120), 70, innerWidth - 70)}px`;
+  b.style.top = `${THREE.MathUtils.clamp(y - 80, 130, innerHeight - 190)}px`;
+  b.hidden = false; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+  clearTimeout(bubbleT); bubbleT = setTimeout(() => { b.hidden = true; }, 2600);
+}
+
+function touchFace(hit, x, y) {
+  const { part, side } = kid.faceAt(hit);
+  const f = FACE[part];
+  if (!kid.play(f.emote, side)) return;
+  kid.look.x = kid.look.y = 0;
+  kid.highlight(part);
+  audio.sfx[f.sound]();
+  bubble(f.icon, f.name, x, y);
+  audio.say(next(part, f.say));
+}
+
 function react(part) {
-  if (mode !== 'home') { audio.sfx.tap(); return; }
-  let r; do { r = pick(REACT[part]); } while (r === lastReact && REACT[part].length > 1);
-  lastReact = r;
-  if (!kid.play(r[0])) return;
-  if (r[0] === 'jump') audio.sfx.boing(); else audio.sfx.tap();
-  audio.say(r[1]);
+  const [emote, line] = next(part, REACT[part]);
+  if (!kid.play(emote)) return;
+  if (emote === 'jump') audio.sfx.boing(); else audio.sfx.tap();
+  audio.say(line);
 }
 canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, d: view.drag, moved: false }; canvas.setPointerCapture(e.pointerId); audio.unlock(); });
 canvas.addEventListener('pointermove', (e) => {
-  if (mode === 'home' && !kid.action) { kid.look.x = THREE.MathUtils.clamp((e.clientX / innerWidth - 0.5) * 0.7, -0.35, 0.35); kid.look.y = THREE.MathUtils.clamp((e.clientY / innerHeight - 0.4) * 0.4, -0.15, 0.2); }
+  if (mode === 'home' && !kid.action && !kid.emote) { kid.look.x = THREE.MathUtils.clamp((e.clientX / innerWidth - 0.5) * 0.7, -0.35, 0.35); kid.look.y = THREE.MathUtils.clamp((e.clientY / innerHeight - 0.4) * 0.4, -0.15, 0.2); }
   if (!down) return;
   const dx = e.clientX - down.x;
   if (Math.abs(dx) > 10) down.moved = true;
@@ -154,7 +187,12 @@ canvas.addEventListener('pointerup', (e) => {
     const u = h.object.userData;
     if (u.part === 'balloon') { audio.sfx.pop(); confetti(26, h.object.getWorldPosition(new THREE.Vector3())); world.popBalloon(h.object); audio.say('r_balloon'); return; }
     if (u.part === 'butterfly') { audio.sfx.star(1); world.butterflies[u.index].boost = 1.5; return; }
-    if (u.part) { react(u.part); return; }
+    if (u.part) {
+      if (mode !== 'home') audio.sfx.tap();
+      else if (u.part === 'head') touchFace(h, e.clientX, e.clientY);
+      else react(u.part);
+      return;
+    }
   }
 });
 
@@ -241,6 +279,7 @@ const focusItem = (n) => n && n.scrollIntoView({ block: 'nearest', inline: 'cent
 let replayFn = () => {};
 function reset() {
   session++; audio.stop(); water = null; caption(''); world.stool.visible = false; world.rug.visible = true;
+  $('#bubble').hidden = true;
   ui.overlay.hidden = true; ui.overlay.replaceChildren(); view.drag = 0; kid.look.x = kid.look.y = 0;
 }
 
@@ -528,6 +567,20 @@ const GAMES = {
 /* ====================== ركن الوالدين ====================== */
 const RECORDABLE = [['d_istiftah', 'دعاء الاستفتاح'], ['fatiha', 'سورة الفاتحة'], ['ikhlas', 'سورة الإخلاص'], ['d_ruku', 'ذكر الركوع'], ['d_sami', 'سمع الله لمن حمده'], ['d_rabbana', 'ربنا ولك الحمد'], ['d_sujud', 'ذكر السجود'], ['d_jalsa', 'بين السجدتين'], ['d_tashahhud', 'التشهد'], ['d_salawat', 'الصلاة على النبي ﷺ'], ['d_dua', 'الدعاء قبل السلام'], ['d_takbir', 'التكبير'], ['d_salam', 'التسليم'], ['g_welcome', 'الترحيب'], ['c_1', 'التشجيع للولد'], ['f_1', 'التشجيع للبنت']];
 
+/* سؤال بسيط يمنع الصغار من فتح الإعدادات */
+function parentGate() {
+  reset(); mode = 'parents'; document.body.dataset.mode = 'parents'; setPanel();
+  const a = 6 + Math.floor(Math.random() * 4), b = 3 + Math.floor(Math.random() * 7);
+  const wrongs = shuffle([a * b - a, a * b + a, a * b - 1, a * b + 2, a * b + 10]).slice(0, 3);
+  const box = el('div', 'gate');
+  const card = el('div', 'gatecard', `<h2>للكبار فقط 🔒</h2><p dir="ltr">${a} × ${b} = ؟</p>`);
+  const row = el('div', 'answers');
+  row.append(...shuffle([a * b, ...wrongs]).map((n) => button('answer', String(n), String(n), () => (n === a * b ? parents() : home()))));
+  card.append(row, button('wide', 'رجوع', 'رجوع', () => home()));
+  box.append(card);
+  ui.overlay.replaceChildren(box); ui.overlay.hidden = false;
+}
+
 async function parents() {
   reset(); mode = 'parents';
   const box = el('div', 'sheet');
@@ -551,7 +604,12 @@ async function parents() {
   box.append(dl);
 
   box.append(el('h3', null, '🎙 سجّل بصوتك'), el('p', null, 'تسجيلك يحل محل الصوت الآلي، ويبقى في هذا الجهاز فقط.'));
-  const have = new Set(await audio.recordings.keys());
+  // تُعرض الصفحة فورًا، ثم تُقرأ التسجيلات المحفوظة دون تعطيل الفتح
+  ui.overlay.replaceChildren(box); ui.overlay.hidden = false; setPanel();
+  document.body.dataset.mode = 'parents';
+  const have = new Set();
+  const marks = {};
+  audio.recordings.keys().then((keys) => keys.forEach((k) => { if (marks[k]) marks[k](); }));
   for (const [key, label] of RECORDABLE) {
     const row = el('div', 'row', `<span>${label}</span>`);
     const acts = el('div', 'minis');
@@ -567,7 +625,8 @@ async function parents() {
     });
     const play = button('mini', '▶', `استماع ${label}`, () => run(async (f) => { await f.recite(key); }));
     const del = button('mini', '🗑', `حذف تسجيل ${label}`, async () => { await audio.recordings.del(key); del.hidden = true; row.classList.remove('has'); });
-    del.hidden = !have.has(key); if (have.has(key)) row.classList.add('has');
+    del.hidden = !have.has(key);
+    marks[key] = () => { del.hidden = false; row.classList.add('has'); };
     acts.append(rec, play, del); row.append(acts); box.append(row);
   }
   box.append(el('h3', null, 'ملاحظات'), el('p', null, 'صفة الصلاة مبنية على رسالة «كيفية صلاة النبي ﷺ» للشيخ ابن باز رحمه الله. في بعض الهيئات خلاف معتبر بين المذاهب؛ علّم طفلك ما يعتمده أهل العلم في بلدك.<br>التلاوة: الشيخ محمد صديق المنشاوي (المصحف المعلم) من everyayah.com. بقية الأصوات مولّدة آليًا، فراجعها بنفسك قبل أن يحفظ منها طفلك.'));
@@ -575,8 +634,6 @@ async function parents() {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'اضغط مرة أخرى للتأكيد'; return; }
     save.stars = {}; persist(); home();
   }));
-  ui.overlay.replaceChildren(box); ui.overlay.hidden = false; setPanel();
-  document.body.dataset.mode = 'parents';
 }
 let recorder = null;
 function stopRec() { if (recorder && recorder.state !== 'inactive') recorder.stop(); }
@@ -608,14 +665,7 @@ $('#playBtn').addEventListener('click', () => { audio.unlock(); audio.sfx.good()
 $('#homeBtn').addEventListener('click', () => { audio.sfx.tap(); home(); });
 $('#sayBtn').addEventListener('click', () => { audio.unlock(); replayFn(); });
 $('#whoBtn').addEventListener('click', () => { audio.sfx.tap(); chooser(); });
-{
-  // قفل بسيط: ضغط مطوّل ثانيتين
-  const g = $('#parentBtn'); let t;
-  const cancel = () => { clearTimeout(t); g.classList.remove('holding'); };
-  g.addEventListener('pointerdown', () => { g.classList.add('holding'); t = setTimeout(() => { cancel(); audio.unlock(); parents(); }, 1800); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => g.addEventListener(e, cancel));
-  g.addEventListener('contextmenu', (e) => e.preventDefault());
-}
+$('#parentBtn').addEventListener('click', () => { audio.unlock(); audio.sfx.tap(); parentGate(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   const pause = document.querySelector('[aria-label="إيقاف مؤقت"]');
@@ -629,4 +679,9 @@ $('#playBtn').disabled = false;
 document.body.dataset.mode = 'splash';
 tick();
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // عند وصول نسخة جديدة: أعد التحميل مرة واحدة إن كنا ما زلنا في شاشة البداية
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && mode === 'splash' && $('#splash')) location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

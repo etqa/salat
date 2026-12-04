@@ -113,6 +113,14 @@ body[data-mode=home] #homeBtn, body[data-mode=stage] #starbox, body[data-mode=st
 .wide { display: block; width: 100%; margin-top: 12px; padding: 12px; border-radius: 16px; background: #e4f6ff; }
 .wide.danger { background: #ffe4e8; color: #a32036; margin-top: 24px; }
 
+#bubble { position: fixed; translate: -50% -50%; z-index: 6; pointer-events: none; background: var(--card); border: 5px solid var(--sun); border-radius: 30px; padding: 6px 18px 4px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 8px 0 #0002; }
+#bubble b { font-size: 54px; line-height: 1.2; } #bubble span { font-size: 24px; }
+#bubble.in { animation: pop .45s cubic-bezier(.3, 1.8, .5, 1); }
+.gate { height: 100%; width: 100%; display: grid; place-items: center; background: #35305c99; padding: 16px; }
+.gatecard { background: var(--card); border-radius: 26px; padding: 18px; width: min(100%, 360px); text-align: center; }
+.gatecard p { font-size: 38px; margin: 10px 0; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.answer { padding: 12px; border-radius: 16px; background: #eeeafc; font-size: 26px; }
 #toast { position: fixed; top: 45%; left: 50%; translate: -50% 0; background: #35305cee; color: #fff; padding: 10px 18px; border-radius: 16px; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 12; width: max-content; max-width: 92vw; text-align: center; }
 #toast.on { opacity: 1; }
 

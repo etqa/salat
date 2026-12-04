@@ -137,5 +137,7 @@ export const sfx = {
   star: (i = 0) => { tone(880 + i * 220, 0, 0.35, 'triangle', 0.16); tone(1320 + i * 330, 0.07, 0.4, 'sine', 0.1); },
   drop: () => tone(700 + Math.random() * 500, 0, 0.07, 'sine', 0.05, 1500),
   boing: () => tone(180, 0, 0.35, 'sine', 0.2, 620),
+  honk: () => { tone(310, 0, 0.16, 'sawtooth', 0.1, 290); tone(260, 0.19, 0.24, 'sawtooth', 0.1, 230); },
+  squeak: () => { tone(900, 0, 0.1, 'triangle', 0.14, 1800); tone(1700, 0.11, 0.1, 'triangle', 0.1, 1100); },
   chirp: () => { if (!ctx || ctx.state !== 'running') return; const f = 2300 + Math.random() * 1200; for (let i = 0; i < 3; i++) tone(f, i * 0.11, 0.08, 'sine', 0.022, f * 1.35); },
 };
