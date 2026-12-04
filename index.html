@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>صلاتي الجميلة</title>
+<meta name="description" content="لعبة تفاعلية ثلاثية الأبعاد لتعليم الأطفال الوضوء والصلاة">
+<meta name="theme-color" content="#4fb4ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body data-mode="loading">
+<canvas id="scene" aria-label="الحديقة والطفل"></canvas>
+
+<header id="topbar">
+  <button type="button" id="homeBtn" class="round small" aria-label="الرئيسية">🏠</button>
+  <button type="button" id="parentBtn" class="round small" aria-label="ركن الوالدين: اضغط مطولًا">⚙️</button>
+  <button type="button" id="whoBtn" class="round small" aria-label="اختيار الشخصية">👦</button>
+  <h1 id="title"></h1>
+  <div id="starbox">⭐ <span id="starCount">0</span></div>
+  <button type="button" id="sayBtn" class="round small" aria-label="أعد التعليمات">🔊</button>
+</header>
+
+<div id="caption" hidden></div>
+<main id="panel" hidden></main>
+<div id="overlay" hidden></div>
+<div id="toast" role="status"></div>
+
+<div id="splash">
+  <div class="logo"><span>🕌</span><h1>صلاتي الجميلة</h1></div>
+  <button type="button" id="playBtn" aria-label="ابدأ اللعب" disabled>▶</button>
+</div>
+</body>
+</html>
