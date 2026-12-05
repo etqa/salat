@@ -1,5 +1,5 @@
 // يُخزّن اللعبة كاملة لتعمل بدون إنترنت. غيّر رقم النسخة عند أي تعديل.
-const VERSION = 'salah-20261204135144';
+const VERSION = 'salah-20261205072822';
 const FILES = [
 "audio/b_belly1.mp3",
 "audio/b_cap1.mp3",
