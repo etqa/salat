@@ -129,7 +129,27 @@ function tone(freq, start, dur, type = 'sine', vol = 0.18, slide) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
 }
+/** ضجيج مفلتر قصير (قضمة، شمّ، حفيف) */
+function noise(start, dur, vol, freq, q = 1, type = 'bandpass', slide) {
+  if (!ctx) return;
+  const n = Math.max(1, Math.floor(ctx.sampleRate * dur)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ctx.createBufferSource(); s.buffer = b;
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const t = ctx.currentTime + start;
+  if (slide) f.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  const g = ctx.createGain(); g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t);
+}
 export const sfx = {
+  crunch: () => { noise(0, 0.09, 0.7, 2600, 0.8); noise(0.05, 0.12, 0.5, 900, 1.2); tone(160, 0, 0.06, 'square', 0.05, 90); },
+  sniff: () => { noise(0, 0.16, 0.55, 1800, 0.7, 'highpass', 3500); noise(0.22, 0.2, 0.6, 1500, 0.7, 'highpass', 3800); },
+  rustle: () => { noise(0, 0.5, 0.35, 3200, 0.6, 'highpass'); noise(0.12, 0.4, 0.25, 2400, 0.5, 'bandpass'); },
+  thud: () => { tone(120, 0, 0.18, 'sine', 0.3, 50); noise(0, 0.08, 0.3, 300, 1, 'lowpass'); },
+  pick: () => { tone(700, 0, 0.06, 'square', 0.08, 300); noise(0, 0.07, 0.35, 2200, 1); tone(1100, 0.08, 0.12, 'sine', 0.1, 1500); },
+  bloom: () => [784, 988, 1319, 1568].forEach((f, i) => tone(f, i * 0.07, 0.35, 'sine', 0.1)),
+  buzz: () => { tone(220, 0, 0.5, 'sawtooth', 0.045, 260); tone(228, 0, 0.5, 'sawtooth', 0.04, 270); },
+  splash: () => { noise(0, 0.45, 0.35, 3000, 0.5, 'highpass'); },
   tap: () => tone(520, 0, 0.12, 'sine', 0.15, 780),
   good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.3, 'triangle')),
   bad: () => { tone(300, 0, 0.18, 'sine', 0.14, 220); tone(240, 0.16, 0.22, 'sine', 0.12, 190); },

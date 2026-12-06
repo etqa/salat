@@ -14,6 +14,14 @@ button:focus-visible { outline: 4px solid #7a4dff; outline-offset: 2px; }
 #starbox { background: var(--card); border-radius: 99px; padding: 4px 14px; font-size: 20px; box-shadow: 0 4px 0 #0002; }
 body[data-mode=splash] #topbar, body[data-mode=loading] #topbar, body[data-mode=parents] #topbar, body[data-mode=reward] #topbar { display: none; }
 body[data-mode=home] #homeBtn, body[data-mode=stage] #starbox, body[data-mode=stage] #whoBtn, body[data-mode=stage] #parentBtn { display: none; }
+body[data-mode=garden] #starbox, body[data-mode=garden] #whoBtn, body[data-mode=garden] #parentBtn { display: none; }
+#gardenBtn { display: none; background: #d9f7c4; }
+body[data-mode=home] #gardenBtn { display: grid; animation: pulse .9s infinite alternate; }
+#gardenHud { position: fixed; left: 50%; translate: -50% 0; bottom: calc(18px + env(safe-area-inset-bottom, 0)); display: none; gap: 12px; z-index: 4; pointer-events: none; }
+body[data-mode=garden] #gardenHud { display: flex; }
+.count { background: var(--card); border-radius: 99px; padding: 4px 20px 2px; font-size: 32px; box-shadow: 0 5px 0 #0002; display: flex; gap: 10px; align-items: center; direction: ltr; }
+.count b { font-size: 34px; }
+.count.pop { animation: pop .45s cubic-bezier(.3, 1.8, .5, 1); }
 
 .round { width: 66px; height: 66px; border-radius: 50%; font-size: 30px; box-shadow: 0 5px 0 #0003; display: grid; place-items: center; flex: none; }
 .round.small { width: 48px; height: 48px; font-size: 22px; box-shadow: 0 4px 0 #0002; }

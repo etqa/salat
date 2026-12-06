@@ -56,7 +56,7 @@ export class World {
     this.sunLight.castShadow = true; this.sunLight.shadow.mapSize.set(1024, 1024);
     Object.assign(this.sunLight.shadow.camera, { left: -3, right: 3, top: 3.5, bottom: -2, near: 1, far: 20 });
     this.sunLight.shadow.bias = -0.0008; this.sunLight.shadow.normalBias = 0.02;
-    scene.add(this.sunLight);
+    scene.add(this.sunLight); scene.add(this.sunLight.target);
 
     this.ground();
     this.mosque(5.2, -17);
@@ -69,7 +69,7 @@ export class World {
   ground() {
     const g = new THREE.CircleGeometry(60, 64);
     const ground = add(this.scene, g, mat(0x82cf5a)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
-    const patch = add(this.scene, new THREE.CircleGeometry(2.2, 48), mat(0xf4dca6), 0, 0.004, 0); patch.rotation.x = -Math.PI / 2; patch.receiveShadow = true;
+    const patch = this.patch = add(this.scene, new THREE.CircleGeometry(2.2, 48), mat(0xf4dca6), 0, 0.004, 0); patch.rotation.x = -Math.PI / 2; patch.receiveShadow = true;
     const hills = [[-17, -30, 11, 0x6cc255], [12, -34, 13, 0x5fb84f], [-2, -40, 12, 0x77c862], [28, -24, 10, 0x6cc255], [-30, -14, 10, 0x5fb84f], [30, 6, 10, 0x77c862], [-26, 12, 9, 0x6cc255], [4, 38, 14, 0x5fb84f]];
     hills.forEach(([x, z, r, c]) => { const h = add(this.scene, sph(r, 32, 16), mat(c), x, -r * 0.1, z); h.scale.y = 0.38; });
   }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Kid, POSES } from './kid.js';
 import { World } from './world.js';
+import { Garden } from './garden.js';
 import * as audio from './audio.js';
 import * as C from './content.js';
 
@@ -13,6 +14,7 @@ const dots = (n) => `<span class="dots">${'<i></i>'.repeat(n)}</span>`;
 /* ---------- الحفظ ---------- */
 const defaults = { gender: 'boy', stars: {}, unlockAll: false, sadl: false, tasbih: 3, birds: true };
 const save = Object.assign({}, defaults, (() => { try { return JSON.parse(localStorage.getItem('salah-save')) || {}; } catch (e) { return {}; } })());
+save.garden = Object.assign({ apples: 0, flowers: 0 }, save.garden);
 const persist = () => { try { localStorage.setItem('salah-save', JSON.stringify(save)); } catch (e) { /* وضع خاص */ } };
 
 /* ---------- المشهد ---------- */
@@ -24,11 +26,12 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
 const world = new World(scene);
+const garden = new Garden(scene);
 const holder = new THREE.Group(); scene.add(holder);
 holder.add(world.rug, world.stool);
 let kid = new Kid(save.gender, save.sadl); holder.add(kid.group);
 
-const view = { yaw: 0, targetYaw: 0, drag: 0 };
+const view = { yaw: 0, targetYaw: 0, drag: 0, pan: 0 };
 const camPos = new THREE.Vector3(0, 1.8, 6), camLook = new THREE.Vector3(0, 1, 0);
 
 /* مساحة اللعب غير المغطاة بالواجهة */
@@ -41,20 +44,34 @@ function safeArea() {
     if (r.width < w * 0.6 && r.height > h * 0.5) side = r.width + 16; else bottom = h - r.top;
   }
   if (mode === 'splash') { top = h * 0.27; bottom = h * 0.25; }
+  if (mode === 'garden') { top = 70; bottom = 96; }
   if (side) bottom = 16;
   return { w, h, top, bottom, side };
 }
 
 function frame() {
   const { w, h, top, bottom, side } = safeArea();
+  if (mode === 'garden') {
+    // البستان: كاميرا أبعد تتبع الطفل، والسحب يحرّكها يمينًا ويسارًا
+    const freeH = Math.max(h * 0.4, h - top - bottom), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = THREE.MathUtils.clamp(Math.max(4.5 * h / freeH / (2 * tan), 4.7 * h / w / (2 * tan)), 6.5, 15);
+    const kp = kid.group.position;
+    camLook.set(kp.x * 0.55 + view.pan, 0.95, kp.z * 0.35 - 0.3);
+    camPos.set(camLook.x, 0.95 + dist * 0.3, camLook.z + dist);
+    camera.setViewOffset(w, h, 0, (bottom - top) / 2, w, h);
+    return;
+  }
   const freeH = Math.max(h * 0.35, h - top - bottom), freeW = w - side;
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const low = THREE.MathUtils.clamp((0.915 - kid.cur.hip[1]) / 0.6, 0, 1);
-  const needH = 2.55 - low * 0.55, needW = 1.55 + low * 0.2;
+  // الركوع والسجود يمدّان الجسم أمامًا: نوسّع الإطار ونحرّك مركزه نحو الرأس
+  const ext = Math.max(0, Math.sin(kid.cur.lean)) * 0.95, sy = Math.sin(holder.rotation.y);
+  const cx = ext * 0.5 * sy;
+  const needH = 2.55 - low * 0.55, needW = 1.55 + low * 0.2 + ext * Math.abs(sy) * 0.8;
   const dist = Math.max(needH * h / freeH / (2 * tan), needW * h / freeW / (2 * tan));
   const cy = 1.07 - low * 0.38;
-  camLook.set(0, cy, 0);
-  camPos.set(0, cy + dist * 0.17, dist);
+  camLook.set(cx, cy, 0);
+  camPos.set(cx, cy + dist * 0.17, dist);
   // إزاحة الصورة حتى يتوسط الطفل المساحة الحرة
   const offY = (bottom - top) / 2, offX = side ? (document.dir === 'rtl' ? -side / 2 : side / 2) : 0;
   camera.setViewOffset(w, h, offX, offY, w, h);
@@ -89,6 +106,9 @@ function tick() {
   kid.mouthOpen += (audio.mouthLevel() - kid.mouthOpen) * Math.min(1, dt * 18);
   kid.update(dt);
   world.update(dt, mode === 'home');
+  garden.update(dt, kid);
+  const kp = kid.group.position;
+  world.sunLight.position.set(kp.x + 3, 7, kp.z + 5); world.sunLight.target.position.set(kp.x, 0, kp.z);
   view.yaw += (view.targetYaw + view.drag - view.yaw) * Math.min(1, dt * 4);
   holder.rotation.y = view.yaw;
   frame();
@@ -109,7 +129,7 @@ function tick() {
     if (d.life < 0 || d.m.position.y < 0) { scene.remove(d.m); drops.splice(i, 1); }
   }
   chirpT -= dt;
-  if (chirpT < 0) { chirpT = 4 + Math.random() * 7; if (save.birds && mode === 'home' && world.time === 'day') audio.sfx.chirp(); }
+  if (chirpT < 0) { chirpT = 4 + Math.random() * 7; if (save.birds && (mode === 'home' || mode === 'garden') && world.time === 'day') audio.sfx.chirp(); }
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
@@ -167,13 +187,13 @@ function react(part) {
   if (emote === 'jump') audio.sfx.boing(); else audio.sfx.tap();
   audio.say(line);
 }
-canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, d: view.drag, moved: false }; canvas.setPointerCapture(e.pointerId); audio.unlock(); });
+canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, d: view.drag, p: view.pan, moved: false }; canvas.setPointerCapture(e.pointerId); audio.unlock(); });
 canvas.addEventListener('pointermove', (e) => {
   if (mode === 'home' && !kid.action && !kid.emote) { kid.look.x = THREE.MathUtils.clamp((e.clientX / innerWidth - 0.5) * 0.7, -0.35, 0.35); kid.look.y = THREE.MathUtils.clamp((e.clientY / innerHeight - 0.4) * 0.4, -0.15, 0.2); }
   if (!down) return;
   const dx = e.clientX - down.x;
   if (Math.abs(dx) > 10) down.moved = true;
-  if (down.moved) view.drag = down.d + dx * 0.012;
+  if (down.moved) { if (mode === 'garden') view.pan = THREE.MathUtils.clamp(down.p - dx * 0.014, -2.6, 2.6); else view.drag = down.d + dx * 0.012; }
 });
 canvas.addEventListener('pointerup', (e) => {
   const was = down; down = null;
@@ -182,13 +202,14 @@ canvas.addEventListener('pointerup', (e) => {
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ptr, camera);
   scene.updateMatrixWorld();
-  const hits = ray.intersectObjects([kid.group, ...world.tappables], true);
+  const hits = ray.intersectObjects(mode === 'garden' ? [kid.group, ...garden.tappables, ...world.tappables] : [kid.group, ...world.tappables], true);
   for (const h of hits) {
     const u = h.object.userData;
+    if (u.part === 'garden') { if (garden.touch({ kid, audio, hud, newFlow, CANCEL }, h)) return; continue; }
     if (u.part === 'balloon') { audio.sfx.pop(); confetti(26, h.object.getWorldPosition(new THREE.Vector3())); world.popBalloon(h.object); audio.say('r_balloon'); return; }
     if (u.part === 'butterfly') { audio.sfx.star(1); world.butterflies[u.index].boost = 1.5; return; }
     if (u.part) {
-      if (mode !== 'home') audio.sfx.tap();
+      if (!(mode === 'home' || (mode === 'garden' && !garden.busy))) audio.sfx.tap();
       else if (u.part === 'head') touchFace(h, e.clientX, e.clientY);
       else react(u.part);
       return;
@@ -278,7 +299,8 @@ const focusItem = (n) => n && n.scrollIntoView({ block: 'nearest', inline: 'cent
 
 let replayFn = () => {};
 function reset() {
-  session++; audio.stop(); water = null; caption(''); world.stool.visible = false; world.rug.visible = true;
+  session++; audio.stop(); water = null; caption(''); world.stool.visible = false; world.rug.visible = true; world.patch.visible = true;
+  garden.leave(kid); view.pan = 0;
   $('#bubble').hidden = true;
   ui.overlay.hidden = true; ui.overlay.replaceChildren(); view.drag = 0; kid.look.x = kid.look.y = 0;
 }
@@ -303,6 +325,22 @@ function home(greet) {
   if (next) { next.classList.add('next'); setTimeout(() => focusItem(next), 100); }
   replayFn = () => audio.say('g_map');
   run(async (f) => { await f.wait(400); kid.play('wave'); if (greet) await f.say(greet); });
+}
+
+/* ---------- البستان ---------- */
+function showCounts(pop) {
+  $('#cApple span').textContent = save.garden.apples; $('#cFlower span').textContent = save.garden.flowers;
+  if (pop) { const e = $(pop === 'apple' ? '#cApple' : '#cFlower'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+}
+const hud = { add(kind) { save.garden[kind === 'apple' ? 'apples' : 'flowers']++; persist(); showCounts(kind); } };
+function startGarden() {
+  reset(); mode = 'garden'; document.body.dataset.mode = 'garden';
+  view.targetYaw = 0; view.pan = 0; world.setTime('day');
+  world.rug.visible = false; world.patch.visible = false;
+  ui.title.textContent = '🌳 البستان'; setPanel(); showCounts();
+  garden.enter(kid); kid.setPose('stand', 0.6);
+  replayFn = () => audio.say('g_garden');
+  run(async (f) => { await f.wait(500); kid.play('wave'); await f.say('g_garden'); });
 }
 
 function start(id) {
@@ -662,6 +700,7 @@ function chooser() {
 }
 
 $('#playBtn').addEventListener('click', () => { audio.unlock(); audio.sfx.good(); $('#splash').remove(); chooser(); });
+$('#gardenBtn').addEventListener('click', () => { audio.unlock(); audio.sfx.good(); startGarden(); });
 $('#homeBtn').addEventListener('click', () => { audio.sfx.tap(); home(); });
 $('#sayBtn').addEventListener('click', () => { audio.unlock(); replayFn(); });
 $('#whoBtn').addEventListener('click', () => { audio.sfx.tap(); chooser(); });
